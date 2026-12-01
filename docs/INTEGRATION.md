@@ -73,6 +73,11 @@ leaf's own locking bytecode, and updates the same receipt a claim would, so a la
 and fee come from BCH the operators left in the vault (`tuai deploy --vault-sats N`). Details and limits: ADR
 [0008](decisions/0008-operator-push.md).
 
+## Returning a hot wallet's balance
+
+At the end of a deployment, `scripts/sweep.sh` sends every plain BCH output of a P2PKH hot wallet to one address
+through the same budgeted broadcast path; see [`SWEEP.md`](SWEEP.md).
+
 ## Watching
 
 `tuai watch --epoch <file> [--fah daily_user_summary.txt] --network <net>` recomputes the root from the stored inputs,
