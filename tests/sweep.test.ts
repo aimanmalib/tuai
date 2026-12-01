@@ -149,12 +149,32 @@ describe('hot wallet sweep', () => {
       await r();
       expect([...s.out, ...s.err].join('\n')).not.toContain(secret);
     }
+    // The JSON parser quotes the text around an unexpected token, so these files put a letter right before the key.
+    // The plain key alone parses as a number first and is quoted by no parser message, but stays in the list.
+    const brokenContents = [
+      `{"role": "payer-mainnet", "privateKey": "${secret}" oops`,
+      `x${secret}`,
+      `{"privateKey": x${secret}}`,
+      secret,
+      `${secret}}`,
+    ];
+    const pieces = (text: string) => Array.from({ length: secret.length - 7 }, (_, i) => secret.slice(i, i + 8)).filter((p) => text.includes(p));
+    const parserMessages = brokenContents.map((c) => {
+      try {
+        JSON.parse(c);
+        return '';
+      } catch (e) {
+        return (e as Error).message;
+      }
+    });
+    expect(parserMessages.filter((m) => pieces(m).length > 0).length).toBeGreaterThan(0);
     const broken = f.file('broken.json', '');
-    writeFileSync(broken, `{"role": "payer-mainnet", "privateKey": "${secret}" oops`);
-    expect(await s.sweep('--key', broken, '--to', s.to, '--from', s.from)).toBe(3);
-    expect(s.err.join('\n')).toContain('is unreadable or invalid');
-    expect([...s.out, ...s.err].join('\n')).not.toContain(secret);
-    expect([...s.out, ...s.err].join('\n')).not.toContain(secret.slice(0, 16));
+    for (const content of brokenContents) {
+      writeFileSync(broken, content);
+      expect(await s.sweep('--key', broken, '--to', s.to, '--from', s.from)).toBe(3);
+      expect(s.err.join('\n')).toContain('is unreadable or invalid');
+      expect(pieces([...s.out, ...s.err].join('\n'))).toEqual([]);
+    }
   });
 
   it('refuses with code 4 when there is nothing to sweep or the result would be dust', async () => {
