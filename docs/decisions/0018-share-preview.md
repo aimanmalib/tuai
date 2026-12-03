@@ -28,7 +28,21 @@ packages, and every value that may change (text, sizes, paths, card type) must l
 - A template package (satori and similar) or an icon generator was not used: they add dependencies for a handful of
   static images that the existing browser draws from the page's own styles.
 
+## Head tags
+
+- `scripts/share-meta.ts` builds the head tags from `project.siteUrl`, `web.share` and the default locale's text:
+  title, description, the SVG and ICO icons, the Apple touch icon, the canonical address, the Open Graph tags
+  (with `og:locale:alternate` for each other locale) and the large image card tags. Every value is HTML escaped.
+- The image address is absolute (`project.siteUrl` + `web.share.image`) with `?v=` and the first 12 hex digits of
+  the image's SHA-256, so a CDN or chat app copy of an older image is not reused after a new render.
+- A Vite plugin (`shareMetaPlugin`, called from `vite.config.ts`) adds the tags before `</head>` in dev and in the
+  build, writes each `web.share.files` entry to the site root of the build and serves it in dev. `web/index.html`
+  has no title, description or icon of its own; the plugin stops the build if the head sets one, if a text is
+  missing in any locale, or if a served file is missing. The page body is unchanged.
+- One set of tags for the single page, in the default locale. The page switches language in the browser, so per
+  locale or per route prerendering is out of scope.
+
 ## Rollback
 
-Revert the commits that add `web.share`, `web.meta`, `scripts/og*` and the `brand/` images. The page body does not
+Revert the commits that add `web.share`, `web.meta`, `scripts/og*`, `scripts/share-meta.ts` and the `brand/` images. The page body does not
 depend on any of them.

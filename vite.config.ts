@@ -6,6 +6,8 @@ import { dirname } from 'node:path';
 import { collectEpochFiles } from './scripts/web-epochs.ts';
 import { buildTxIndex, txIndexFiles } from './scripts/tx-index.ts';
 import { explorersOf, type Explorer } from './src/explorers.ts';
+import { loadConfig } from './src/config.ts';
+import { shareMetaPlugin } from './scripts/share-meta.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const config = JSON.parse(readFileSync(`${root}/config/tuai.json`, 'utf8')) as {
@@ -66,6 +68,6 @@ export default defineConfig({
   root: 'web',
   publicDir: false,
   define: { __TUAI_DECK_VERSION__: JSON.stringify(deckVersion) },
-  plugins: [epochFiles(), deckFile()],
+  plugins: [epochFiles(), deckFile(), shareMetaPlugin(loadConfig(), root)],
   build: { outDir: '../dist', emptyOutDir: true, target: 'es2022' },
 });
