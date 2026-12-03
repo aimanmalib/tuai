@@ -154,7 +154,27 @@
     "epochsPath": "/epochs",
     "deploymentsDir": "deployments",
     "defaultLocale": "en",
-    "localeStorageKey": "tuai.locale"
+    "localeStorageKey": "tuai.locale",
+    "share": {
+      "siteName": "Tuai",
+      "image": "/og.png",
+      "imageWidth": 1200,
+      "imageHeight": 630,
+      "imageMaxKb": 300,
+      "twitterCard": "summary_large_image",
+      "favicon": "/favicon.svg",
+      "faviconIco": "/favicon.ico",
+      "faviconIcoSizes": [32, 48],
+      "appleTouchIcon": "/apple-touch-icon.png",
+      "appleTouchIconSize": 180,
+      "ogLocales": { "en": "en_US", "ms": "ms_MY" },
+      "files": {
+        "/og.png": "brand/og.png",
+        "/favicon.svg": "brand/logo.svg",
+        "/favicon.ico": "brand/favicon.ico",
+        "/apple-touch-icon.png": "brand/apple-touch-icon.png"
+      }
+    }
   },
   "watch": {
     "network": "chipnet",

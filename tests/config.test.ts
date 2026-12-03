@@ -116,6 +116,41 @@ describe('config/tuai.json', () => {
   });
 });
 
+describe('web.share (link preview and icons)', () => {
+  it('names a missing share block', () => {
+    const c = clone();
+    delete (c.web as Partial<TuaiConfig['web']>).share;
+    expect(validateConfig(c).join()).toMatch(/web\.share is missing/);
+  });
+
+  it('rejects a card type other than the large image card', () => {
+    const c = clone();
+    (c.web.share as { twitterCard: string }).twitterCard = 'summary';
+    expect(validateConfig(c).join()).toMatch(/web\.share\.twitterCard/);
+  });
+
+  it('rejects an image path that is not a site path', () => {
+    const c = clone();
+    c.web.share.image = 'og.png';
+    expect(validateConfig(c).join()).toMatch(/web\.share\.image/);
+  });
+
+  it('rejects an image budget above 300 KB and a served path with no source file', () => {
+    const c = clone();
+    c.web.share.imageMaxKb = 301;
+    c.web.share.files = { ...c.web.share.files, [c.web.share.appleTouchIcon]: '' };
+    const problems = validateConfig(c).join();
+    expect(problems).toMatch(/web\.share\.imageMaxKb/);
+    expect(problems).toMatch(/web\.share\.files/);
+  });
+
+  it('needs an og locale for the default locale', () => {
+    const c = clone();
+    c.web.share.ogLocales = { ms: 'ms_MY' };
+    expect(validateConfig(c).join()).toMatch(/web\.share\.ogLocales/);
+  });
+});
+
 describe('lang files', () => {
   it('have the same keys in English and Malay', () => {
     expect(flatKeys(loadMessages('ms')).sort()).toEqual(flatKeys(loadMessages('en')).sort());

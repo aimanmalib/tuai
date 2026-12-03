@@ -23,7 +23,8 @@
     "demo:mock": "vitest run tests/cli-e2e.test.ts --reporter=verbose",
     "web:dev": "vite",
     "web:build": "vite build",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "og": "tsx scripts/og-image.ts"
   },
   "dependencies": {
     "@bitauth/libauth": "3.0.0",

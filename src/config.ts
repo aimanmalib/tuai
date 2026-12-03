@@ -108,6 +108,25 @@ export interface WebConfig {
   deploymentsDir: string;
   defaultLocale: 'en' | 'ms';
   localeStorageKey: string;
+  share: ShareConfig;
+}
+
+/** Link preview tags and site icons (docs/decisions/0018-share-preview.md). Paths are site paths; `files` maps each to a repo file. */
+export interface ShareConfig {
+  siteName: string;
+  image: string;
+  imageWidth: number;
+  imageHeight: number;
+  imageMaxKb: number;
+  twitterCard: 'summary_large_image';
+  favicon: string;
+  faviconIco: string;
+  faviconIcoSizes: number[];
+  appleTouchIcon: string;
+  appleTouchIconSize: number;
+  /** Open Graph locale per page locale, such as `en_US`. */
+  ogLocales: Partial<Record<'en' | 'ms', string>>;
+  files: Record<string, string>;
 }
 
 /** The public demonstration tree (chipnet): demo key positions, amounts in whole tokens, and its funding. */
@@ -254,6 +273,34 @@ function validateWeb(c: TuaiConfig): string[] {
   if (!isPositiveInt(wb) || wb < 3 || wb > 60) out.push('web.walletBalanceRefreshSeconds must be 3..60');
   if (!/^\/[a-z0-9-]+$/.test(w.epochsPath ?? '')) out.push('web.epochsPath must be one absolute path segment');
   if (w.defaultLocale !== 'en' && w.defaultLocale !== 'ms') out.push('web.defaultLocale must be en or ms');
+  out.push(...validateShare(w.share, w.defaultLocale));
+  return out;
+}
+
+const sitePath = (p: unknown): boolean => typeof p === 'string' && /^\/[a-z0-9][a-z0-9._-]*$/.test(p);
+
+function validateShare(s: ShareConfig | undefined, locale: string): string[] {
+  if (!s) return ['web.share is missing'];
+  const out: string[] = [];
+  if (!s.siteName) out.push('web.share.siteName must be set');
+  if (!sitePath(s.image) || !/\.(png|jpe?g)$/.test(s.image)) out.push('web.share.image must be a site path to a .png or .jpg');
+  if (!isPositiveInt(s.imageWidth) || !isPositiveInt(s.imageHeight)) out.push('web.share.imageWidth and imageHeight must be > 0');
+  if (!isPositiveInt(s.imageMaxKb) || s.imageMaxKb > 300) out.push('web.share.imageMaxKb must be 1..300');
+  if (s.twitterCard !== 'summary_large_image') out.push('web.share.twitterCard must be summary_large_image');
+  for (const k of ['favicon', 'faviconIco', 'appleTouchIcon'] as const) {
+    if (!sitePath(s[k])) out.push(`web.share.${k} must be a site path`);
+  }
+  const sizes = Array.isArray(s.faviconIcoSizes) ? s.faviconIcoSizes : [];
+  if (sizes.length === 0 || !sizes.every((n) => isPositiveInt(n) && n <= 256)) out.push('web.share.faviconIcoSizes must list sizes 1..256');
+  if (!isPositiveInt(s.appleTouchIconSize)) out.push('web.share.appleTouchIconSize must be > 0');
+  if (!/^[a-z]{2}_[A-Z]{2}$/.test(s.ogLocales?.[locale as 'en' | 'ms'] ?? '')) out.push(`web.share.ogLocales must give ${locale} as ll_CC`);
+  const files = s.files ?? {};
+  for (const k of ['image', 'favicon', 'faviconIco', 'appleTouchIcon'] as const) {
+    if (!files[s[k]]) out.push(`web.share.files must give a source file for ${s[k]}`);
+  }
+  for (const [path, src] of Object.entries(files)) {
+    if (!sitePath(path) || !/^[a-z0-9][a-z0-9/._-]*$/.test(src ?? '') || src.includes('..')) out.push(`web.share.files ${path} must map a site path to a repo file`);
+  }
   return out;
 }
 

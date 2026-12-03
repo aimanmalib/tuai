@@ -336,6 +336,10 @@
       "download": "Muat turun video",
       "bannerLink": "Video",
       "play": "Mainkan video demo"
+    },
+    "meta": {
+      "description": "Semak dan tuntut ganjaran FoldingCash dengan bukti Merkle yang disahkan dalam pelayar anda berbanding akar yang dipegang di Bitcoin Cash.",
+      "imageAlt": "Nama Tuai dan tanda batang padi atas hijau gelap, dengan baris: Tuntutan ganjaran FoldingCash yang ditarik sendiri"
     }
   }
 }

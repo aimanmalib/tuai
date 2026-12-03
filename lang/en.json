@@ -336,6 +336,10 @@
       "download": "Download the video",
       "bannerLink": "Video",
       "play": "Play the demo video"
+    },
+    "meta": {
+      "description": "Check and claim FoldingCash rewards with a Merkle proof verified in your browser against the root held on Bitcoin Cash.",
+      "imageAlt": "The Tuai name and rice stalk mark on dark green, with the line: Pull-based reward claims for FoldingCash"
     }
   }
 }
