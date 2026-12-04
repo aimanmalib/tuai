@@ -3,6 +3,7 @@ import type { SpendableUtxo, TransactionBuilder } from 'cashscript';
 import { addressToLockingBytecode } from '../leaf.ts';
 import { checkBudget, readLedger, recordSpend } from './budget.ts';
 import type { Context } from './context.ts';
+import { assertMayBroadcast } from './live.ts';
 import { updateRunLog, type TxRecord } from './runs.ts';
 import { resolve } from 'node:path';
 
@@ -40,10 +41,11 @@ export async function measure(builder: TransactionBuilder, o: BroadcastOptions):
 export const ledgerPath = (ctx: Context): string => resolve(ctx.repoRoot, ctx.config.budget.ledgerPath);
 
 /**
- * The only way commands send transactions. On mainnet the budget is checked before sending and the ledger is
+ * The only way commands send transactions. A real network needs the live switch (see live.ts). On mainnet the budget is checked before sending and the ledger is
  * updated after; every attempt, including a refused one, is written to the run log.
  */
 export async function broadcast(ctx: Context, builder: TransactionBuilder, o: BroadcastOptions): Promise<TxRecord> {
+  assertMayBroadcast(ctx);
   const m = await measure(builder, o);
   if (ctx.network === 'mainnet') checkBudget(readLedger(ledgerPath(ctx)), m.spentSats, ctx.config.budget.mainnetMaxSats);
   const utc = ctx.now().toISOString();

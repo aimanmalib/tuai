@@ -5,6 +5,7 @@ import { binToHex, encodeCashAddress, hash160, hexToBin, secp256k1 } from '@bita
 import { NETWORKS, REPO_ROOT, loadConfig, type NetworkName, type TuaiConfig } from '../config.ts';
 import type { CashAddressPrefix } from '../leaf.ts';
 import { confirmedHeight, electrumHeightSource } from '../tx-height.ts';
+import { assertContextAllowed, assertKeyReadAllowed } from './live.ts';
 
 export interface ProjectKey {
   role: string;
@@ -37,6 +38,8 @@ export interface Context {
    */
   confirmedHeight?: (txid: string) => Promise<number | undefined>;
   out: (line: string) => void;
+  /** True for commands that never send (status, verify, dry runs); `broadcast` refuses a read-only context. */
+  readOnly: boolean;
 }
 
 export interface ContextOverrides {
@@ -50,6 +53,8 @@ export interface ContextOverrides {
   fetch?: typeof fetch;
   confirmedHeight?: (txid: string) => Promise<number | undefined>;
   out?: (line: string) => void;
+  /** See `Context.readOnly`. A read-only context may connect to mainnet without the live switch. */
+  readOnly?: boolean;
 }
 
 export function parseNetwork(value: string | undefined): NetworkName {
@@ -70,6 +75,7 @@ export function deploymentName(network: NetworkName, run: string | undefined): s
 }
 
 export function makeContext(network: NetworkName, o: ContextOverrides = {}): Context {
+  assertContextAllowed(network, o);
   const config = o.config ?? loadConfig();
   const repoRoot = o.repoRoot ?? REPO_ROOT;
   let provider = o.provider;
@@ -95,6 +101,7 @@ export function makeContext(network: NetworkName, o: ContextOverrides = {}): Con
     ...(o.fetch ? { fetch: o.fetch } : {}),
     ...(confirmedHeight ? { confirmedHeight } : {}),
     out: o.out ?? ((line) => process.stdout.write(`${line}\n`)),
+    readOnly: o.readOnly ?? false,
   };
 }
 
@@ -109,6 +116,7 @@ export function p2pkhBytecode(publicKey: Uint8Array): Uint8Array {
 /** Loads a project key from `state/keys/<role>.json`. The private key stays inside the signer and is never printed. */
 export function loadKey(ctx: Context, roleOrPath: string): ProjectKey {
   const path = roleOrPath.endsWith('.json') ? resolve(roleOrPath) : resolve(ctx.stateDir, 'keys', `${roleOrPath}.json`);
+  assertKeyReadAllowed(path);
   if (!existsSync(path)) throw new Error(`no key file for ${roleOrPath}`);
   const raw = JSON.parse(readFileSync(path, 'utf8')) as { privateKey?: string; role?: string };
   if (!raw.privateKey || !/^[0-9a-f]{64}$/.test(raw.privateKey)) throw new Error(`key file for ${roleOrPath} has no usable key`);

@@ -1,9 +1,12 @@
 // Relayer auto-claims by opt-in threshold (docs/decisions/0010-relayer-auto-claim.md), on the mock network: below the
 // threshold nothing is sent, at or above it the leaf is paid, a payment moved elsewhere fails in the contract itself,
 // and no opt-in means no claim.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { binToHex } from '@bitauth/libauth';
-import type { Output } from 'cashscript';
+import { MockNetworkProvider, type Output } from 'cashscript';
 import { readPool } from '../src/pool/utxos.ts';
 import { assembleClaim, planClaim } from '../src/tx/claim.ts';
 import { parseOptIns } from '../src/relay/optins.ts';
@@ -84,8 +87,16 @@ describe('relayer auto-claim by opt-in threshold', () => {
     const twice = [{ address: alice.address, minAmount: '1' }, { address: alice.address.toUpperCase(), minAmount: '2' }];
     expect(() => parseOptIns({ network: 'chipnet', optIns: twice })).toThrow(/listed twice/);
     const lines: string[] = [];
-    const rc = await main(['relay', '--network', 'mainnet', '--optins', 'examples/relay-optins.json'], { out: (l) => lines.push(l) });
-    expect(rc).toBe(1);
-    expect(lines.join('\n')).toMatch(/chipnet only/);
+    // A temporary project folder and a mock provider: the refusal is reached without the real state folder or network.
+    const repoRoot = mkdtempSync(join(tmpdir(), 'tuai-relay-auto-'));
+    const provider = new MockNetworkProvider({ vmTarget: 'BCH_2026_05' });
+    try {
+      const argv = ['relay', '--network', 'mainnet', '--optins', 'examples/relay-optins.json'];
+      const rc = await main(argv, { repoRoot, provider, out: (l) => lines.push(l) });
+      expect(rc).toBe(1);
+      expect(lines.join('\n')).toMatch(/chipnet only/);
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
   });
 });

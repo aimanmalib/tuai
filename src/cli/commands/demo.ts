@@ -12,6 +12,7 @@ import { flag, requireFlag, type ParsedArgs } from '../args.ts';
 import { broadcast, measure } from '../broadcast.ts';
 import { prepareClaim } from './claim.ts';
 import { loadKey, payerRole, type Context } from '../context.ts';
+import { assertMayBroadcast } from '../live.ts';
 import { updateRunLog } from '../runs.ts';
 import { plainUtxos, selectFunding } from '../wallet.ts';
 
@@ -100,6 +101,8 @@ export async function demoDoubleClaim(ctx: Context, a: ParsedArgs) {
   let network: string | null = null;
   let txid: string | null = null;
   if (ctx.network !== 'mock') {
+    // Outside the try: a refusal by the live switch is not a network refusal and must not count as one.
+    assertMayBroadcast(ctx);
     try {
       txid = await ctx.provider.sendRawTransaction(m.hex);
     } catch (e) {

@@ -39,6 +39,9 @@ const COMMANDS: Record<string, Handler> = {
   'demo double-claim': demoDoubleClaim,
 };
 
+/** Commands that never send a transaction; their context is read-only, so they may read mainnet without the live switch. */
+export const READ_ONLY_COMMANDS: ReadonlySet<string> = new Set(['status', 'budget', 'watch', 'epoch verify', 'link verify']);
+
 /** Exit codes: 0 done, 1 failed or a check found a difference, 2 usage error, 3 not yet possible (retry later). */
 export const EXIT = { ok: 0, failed: 1, usage: 2, notYet: 3 } as const;
 
@@ -73,7 +76,12 @@ export async function main(argv: readonly string[], overrides: ContextOverrides 
   const [name, handler] = found;
   try {
     const run = flag(a, 'run');
-    const ctx = makeContext(parseNetwork(flag(a, 'network')), { ...overrides, out, ...(run === undefined ? {} : { run }) });
+    const ctx = makeContext(parseNetwork(flag(a, 'network')), {
+      ...overrides,
+      out,
+      ...(run === undefined ? {} : { run }),
+      ...(READ_ONLY_COMMANDS.has(name) ? { readOnly: true } : {}),
+    });
     const result = await handler(ctx, a);
     if (has(a, 'json')) out(toJson(result));
     else out(`${t('cli.done', { command: name, network: ctx.network })}\n${toJson(result)}`);

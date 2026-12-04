@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MockNetworkProvider } from 'cashscript';
 import { encodeCashAddress } from '@bitauth/libauth';
@@ -82,11 +85,17 @@ describe('operator pushes on mainnet', () => {
         return Reflect.get(target, key, receiver) as unknown;
       },
     });
-    for (const argv of [['arm', '--network', 'mainnet', '--force'], ['push', MAINNET_ADDR, '--network', 'mainnet', '--epoch', 'deployments/mainnet/epoch-1.json']]) {
-      const lines: string[] = [];
-      const rc = await main(argv, { provider: counted, out: (l) => lines.push(l) });
-      expect(rc).toBe(1);
-      expect(lines.join('\n')).toMatch(/pushDisabledOnMainnet/);
+    // A temporary project folder: the refusal must come before any state is read, real or not.
+    const repoRoot = mkdtempSync(join(tmpdir(), 'tuai-wallet-network-'));
+    try {
+      for (const argv of [['arm', '--network', 'mainnet', '--force'], ['push', MAINNET_ADDR, '--network', 'mainnet', '--epoch', 'deployments/mainnet/epoch-1.json']]) {
+        const lines: string[] = [];
+        const rc = await main(argv, { repoRoot, provider: counted, out: (l) => lines.push(l) });
+        expect(rc).toBe(1);
+        expect(lines.join('\n')).toMatch(/pushDisabledOnMainnet/);
+      }
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
     }
     expect(reads).toBe(0);
   });

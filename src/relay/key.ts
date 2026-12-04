@@ -7,6 +7,7 @@ import { SignatureTemplate } from 'cashscript';
 import { encodeCashAddress, hash160, hexToBin, secp256k1, binToHex } from '@bitauth/libauth';
 import { RELAY_NETWORK } from './config.ts';
 import type { RelayKey } from './service.ts';
+import { assertKeyReadAllowed } from '../cli/live.ts';
 
 interface KeyFile {
   role: string;
@@ -26,6 +27,7 @@ function keyFromPrivate(privateKey: Uint8Array): RelayKey {
 
 /** Reads a relay key file; refuses a key made for any network other than chipnet. */
 export function loadRelayKey(path: string): RelayKey {
+  assertKeyReadAllowed(path);
   if (!existsSync(path)) throw new Error('the relay key file does not exist');
   const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<KeyFile>;
   if (raw.network !== RELAY_NETWORK) throw new Error(`the relay key file is not a ${RELAY_NETWORK} key`);

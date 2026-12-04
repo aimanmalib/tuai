@@ -6,7 +6,7 @@
  * error goes to `err`. A dry run writes its report to `out` and sends nothing.
  *
  * Exit codes: 0 done, 1 other error (network, refused broadcast), 2 usage, 3 refused for safety (key and address
- * differ, destination equals source, wrong network), 4 nothing to sweep (no plain coins, dust, budget).
+ * differ, destination equals source, wrong network, live switch off; see live.ts), 4 nothing to sweep (no plain coins, dust, budget).
  */
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,6 +16,7 @@ import { loadConfig, type NetworkName } from '../config.ts';
 import { BudgetExceededError, checkBudget, readLedger } from './budget.ts';
 import { broadcast, ledgerPath } from './broadcast.ts';
 import { loadKey, makeContext, type Context, type ContextOverrides, type ProjectKey } from './context.ts';
+import { LiveRefused } from './live.ts';
 import { balanceOf } from './wallet.ts';
 
 /** Smallest output the network relays (protocol dust limit for a P2PKH output). */
@@ -33,6 +34,7 @@ export const USAGE = [
   '  --dry-run   report what would be sent and send nothing (--cuba is the same flag)',
   '',
   'Sweep mode prints one line, the transaction id. Everything else goes to stderr.',
+  'A real sweep needs TUAI_HIDUP=1 (live switch) in the environment; a dry run does not.',
   'Exit codes: 0 done, 1 error, 2 usage, 3 refused for safety, 4 nothing to sweep.',
 ].join('\n');
 
@@ -79,7 +81,8 @@ function loadSweepKey(ctx: Context, path: string): ProjectKey {
   if (!full.endsWith('.json')) throw new SweepError(`key file ${path} must be a .json file`, 2);
   try {
     return loadKey(ctx, full);
-  } catch {
+  } catch (e) {
+    if (e instanceof LiveRefused) throw e;
     throw new SweepError(`key file ${path} is unreadable or invalid`, 3);
   }
 }
@@ -173,13 +176,14 @@ export async function sweepMain(argv: readonly string[], io: SweepIo, overrides:
     const from = decode('--from', args.from);
     const to = decode('--to', args.to);
     const network = sweepNetwork(from.prefix, overrides);
-    const ctx = makeContext(network, { ...overrides, run: 'sweep' });
+    const ctx = makeContext(network, { ...overrides, run: 'sweep', ...(args.dryRun ? { readOnly: true } : {}) });
     const key = loadSweepKey(ctx, args.key);
     checkAddresses(key, from, to);
     return await run(ctx, key, args, io);
   } catch (e) {
     io.err(`sweep: ${(e as Error).message}`);
     if (e instanceof SweepError) return e.code;
+    if (e instanceof LiveRefused) return 3;
     if (e instanceof BudgetExceededError) return 4;
     return 1;
   }
