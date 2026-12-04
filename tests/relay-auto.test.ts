@@ -91,8 +91,7 @@ describe('relayer auto-claim by opt-in threshold', () => {
     const repoRoot = mkdtempSync(join(tmpdir(), 'tuai-relay-auto-'));
     const provider = new MockNetworkProvider({ vmTarget: 'BCH_2026_05' });
     try {
-      const argv = ['relay', '--network', 'mainnet', '--optins', 'examples/relay-optins.json'];
-      const rc = await main(argv, { repoRoot, provider, out: (l) => lines.push(l) });
+      const rc = await main(['relay', '--network', 'mainnet', '--optins', 'examples/relay-optins.json'], { repoRoot, provider, out: (l) => lines.push(l) });
       expect(rc).toBe(1);
       expect(lines.join('\n')).toMatch(/chipnet only/);
     } finally {
