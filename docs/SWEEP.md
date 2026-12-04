@@ -35,8 +35,29 @@ repository's own `tsx`, so it works from a scheduler with a minimal `PATH` and a
 | 0 | Swept (stdout is the transaction id), or a dry run finished | Only in sweep mode |
 | 1 | Other error, such as the network or a refused broadcast | Not confirmed: no transaction id was returned |
 | 2 | Usage: a missing or unknown argument, an address that is not valid CashAddr, a key file that is not `.json` | No |
-| 3 | Refused for safety: `--from` is not the key's address, `--to` is the same wallet or on another network, an unreadable key file, an unsupported network | No |
+| 3 | Refused for safety: `--from` is not the key's address, `--to` is the same wallet or on another network, an unreadable key file, an unsupported network, a real sweep without `TUAI_HIDUP=1`, or any run with `TUAI_KERING` set and no injected network | No |
 | 4 | Nothing to sweep: no plain outputs, the amount after the fee is below the 546 sat dust limit, or the mainnet budget would be exceeded | No |
+
+## Live switch
+
+A real sweep sends money, so it needs one more thing than its arguments: the live switch, `TUAI_HIDUP=1`, in the
+environment of the process that runs it.
+
+```sh
+TUAI_HIDUP=1 bash scripts/sweep.sh --key <key file> --to <cashaddr> --from <cashaddr>
+```
+
+- Without `TUAI_HIDUP=1`, a sweep on mainnet stops with exit code 3 before the key file is read and before any
+  server is contacted. stdout stays empty and stderr names `TUAI_HIDUP`. The value must be exactly `1`.
+- `--dry-run` and `--cuba` do not need the switch. A dry run opens the wallet read-only, and the broadcast path
+  refuses a read-only run even when the switch is set, so a rehearsal can never send.
+- `TUAI_KERING` is the dry switch. When it holds any value, no real network is contacted and no key under `state/`
+  is read: the command stops with exit code 3 and stderr names `TUAI_KERING`. The test runner sets it for every test,
+  so a test or a broken change cannot reach the real keys or the real network. It wins over `TUAI_HIDUP=1`.
+- The same switches apply to every command that sends, not only the sweep: the CLI (`deploy`, `fund`, `claim`,
+  `push`, `propose`, `activate`, `arm`, the demo commands) and `scripts/fund-wallet.ts`. Commands that only read
+  (`status`, `budget`, `watch`, `epoch verify`, `link verify`) run without it. The reasons are in ADR
+  [0019](decisions/0019-live-switch.md).
 
 ## Dry run
 
@@ -96,6 +117,8 @@ with the hot wallet's address in plain (`q...`) form.
 - A timeout of 180 seconds is enough: the command makes one request for the wallet's outputs and one broadcast.
 - Success is exit code 0 with stdout holding exactly one 64 character hex string, the transaction id. Any other
   exit code means nothing was confirmed as sent; read stderr for the reason.
+- The scheduler adds `TUAI_HIDUP=1` to the environment of a real sweep only. Without it the sweep is refused with
+  exit code 3 and nothing is sent.
 - The template has no `--cuba`. To rehearse, run the same argv by hand with `--cuba` (or `--dry-run`) appended.
   A dry run prints its report on stdout, which can include the transaction ids of token outputs, so its stdout is
   not a sweep result.

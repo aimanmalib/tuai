@@ -78,6 +78,10 @@ and fee come from BCH the operators left in the vault (`tuai deploy --vault-sats
 At the end of a deployment, `scripts/sweep.sh` sends every plain BCH output of a P2PKH hot wallet to one address
 through the same budgeted broadcast path; see [`SWEEP.md`](SWEEP.md).
 
+Every command that sends a transaction through a real network, the sweep included, needs `TUAI_HIDUP=1` (the live
+switch) in its environment; dry runs and read-only commands do not. The test runner sets `TUAI_KERING` (the dry
+switch), which blocks real networks and the real key folder. See ADR [0019](decisions/0019-live-switch.md).
+
 ## Watching
 
 `tuai watch --epoch <file> [--fah daily_user_summary.txt] --network <net>` recomputes the root from the stored inputs,
